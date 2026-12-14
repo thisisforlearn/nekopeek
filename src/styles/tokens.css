@@ -1,0 +1,198 @@
+/* Forest Ink — token/base layer (dir-3-forest-ink.md §1 tokens, §8 focus).
+   Flat fills only. Literal colours live in :root; the sole exceptions
+   outside :root are the translucent scrollbar rgba() values below, which
+   are paper-dim (RGB 217, 207, 180) at reduced alpha — there is no
+   alpha-token for a scrollbar thumb, and a solid thumb would be too loud. */
+
+/* ---------- tokens (§1 verbatim, plus font stacks) ---------- */
+:root {
+  /* Surfaces: deep green-black ink */
+  --forest-950: #0B1710;          /* sunken: textarea, inputs */
+  --forest-900: #101E14;          /* panel/pill base RGB 16 30 20 */
+  --forest-850: #16271B;          /* toast */
+  --forest-raised: #182D1F;       /* solid raised: row/button hover */
+  --forest-raised-2: #1E3826;     /* solid raised-strong: pressed */
+  --surface-selected: #2B3C29;    /* solid selected row (see note) */
+
+  /* Text: warm paper */
+  --paper: #F2EBD9;               /* primary text */
+  --paper-dim: #D9CFB4;           /* secondary text (only dim tone) */
+  --paper-on-clay: #FFF8EC;       /* text on clay badge only */
+
+  /* Signal: sage/lime, the single live colour */
+  --sage: #B7D99A;                /* running, selected, focus, send fill */
+  --sage-bright: #CDE6AC;         /* send hover fill only */
+  --sage-ink: #0F1F13;            /* text on sage fills */
+
+  /* Clay: reserved for badge / danger, never decoration */
+  --clay: #B84A38;                /* badge fill */
+  --clay-text: #F5BCA8;           /* danger text on forest */
+
+  /* Panel translucency (driven by the Opacity slider, see below) */
+  --panel-alpha: 1.0;
+  --panel: rgba(16, 30, 20, var(--panel-alpha));
+
+  /* Edges: paper at low alpha over the forest base */
+  --edge: rgba(242, 235, 217, 0.22);
+  --edge-subtle: rgba(242, 235, 217, 0.14);
+  --edge-strong: rgba(242, 235, 217, 0.38);
+  --edge-sage: rgba(183, 217, 154, 0.60);
+
+  /* Input fill is opaque on purpose (alpha-independent) */
+  --sunken: var(--forest-950);
+
+  /* Radii: larger than current 1.1rem/0.55rem scale */
+  --radius-pill: 20px;
+  --radius-panel: 18px;
+  --radius-row: 14px;
+  --radius-input: 12px;
+  --radius-toast: 12px;
+  --radius-control: 10px;
+  --radius-badge: 999px;
+
+  /* Inset light only. An outer CSS shadow on an element that fills a
+     transparent window is clipped at the window edge, so softness inside
+     the widget comes from this inset pair; outer elevation is the native
+     window shadow, not CSS. */
+  --shadow-inset-light: inset 0 1px 0 rgba(242, 235, 217, 0.07),
+                        inset 0 -1px 0 rgba(4, 10, 6, 0.35);
+  --shadow-toast: 0 8px 22px rgba(4, 10, 6, 0.48);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-hover: 120ms;
+  --dur-press: 80ms;
+  --dur-toast: 140ms;
+
+  /* Type */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+
+  /* Scrollbar / progress / dots (decorative layers) */
+  --scroll-thumb: rgba(217, 207, 180, 0.35);
+  --scroll-thumb-hover: rgba(217, 207, 180, 0.55);
+  --progress-track: rgba(242, 235, 217, 0.12);
+  --dot-idle: #A8BFA0;
+
+  /* Cat colorway (Forest Ink §6) — paint for cat.css, incl. offline */
+  --cat-fur: #E9DFC0;
+  --cat-ink: #26331F;
+  --cat-inner-ear: #DFA08F;
+  --cat-pad: #E3B7A6;
+  --cat-nose: #B65F4C;
+  --cat-cheek: #DFA08F;
+  --cat-stripe: #7D8F52;
+  --cat-z: #B7D99A;
+  --cat-fur-off: #B7BCA9;
+  --cat-ink-off: #44523F;
+  --cat-inner-off: #C3C7B4;
+  --cat-pad-off: #8A9584;
+  --cat-nose-off: #8B957E;
+  --cat-stripe-off: #8B957E;
+  --font-hand: "Segoe Print", "Bradley Hand", cursive;
+  font-size: 16px;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  /* overflow hidden is correct here: a fixed-size widget window, not a
+     page — there is nowhere to scroll to, content is clipped by design. */
+  overflow: hidden;
+  color: var(--paper);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app { width: 100%; height: 100%; position: relative; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+}
+
+/* Author display rules (flex) would otherwise override the hidden attribute. */
+[hidden] { display: none !important; }
+
+/* ---------- shared controls base ---------- */
+/* Ghost by default; transitions name only the properties that change. */
+button {
+  font: inherit;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--edge-subtle);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out),
+              border-color var(--dur-hover) var(--ease-out),
+              color var(--dur-hover) var(--ease-out);
+}
+button:hover:not(:disabled) {
+  background: var(--forest-raised);
+  border-color: var(--edge-strong);
+}
+/* Disabled reads via the dim text tone and the subtle edge, never a fade. */
+button:disabled {
+  color: var(--paper-dim);
+  border-color: var(--edge-subtle);
+  cursor: default;
+}
+
+/* §8: one global focus ring, sage on forest. Per-surface offsets (pill,
+   textarea, send) are layered in their own files on top of this. */
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+/* Native range/checkbox rendered in the signal colour; accent-color does
+   most of the work, so keep sizing minimal. The 28px range height is the
+   control's own hit height; any larger label-wrapper padding lives in
+   the panel file. */
+input[type="range"] {
+  accent-color: var(--sage);
+  height: 28px;
+}
+input[type="checkbox"] {
+  accent-color: var(--sage);
+}
+
+::selection {
+  background: var(--sage);
+  color: var(--sage-ink);
+}
+
+/* ---------- session list scrollbar ---------- */
+/* Standard properties (mirrored in the panel file) plus WebView2 rules:
+   8px wide, paper-dim thumb at rest/hover, track transparent. The rgba()
+   literals are the paper-dim hue at reduced alpha (see header note) —
+   the only literal colours outside :root in this file. */
+.session-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+.session-list::-webkit-scrollbar { width: 8px; }
+.session-list::-webkit-scrollbar-track { background: transparent; }
+.session-list::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 99px;
+}
+.session-list::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+/* ---------- reduced motion ---------- */
+/* Kill animation/transition here; cat.css adds back the static z cue. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

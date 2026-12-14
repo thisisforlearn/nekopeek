@@ -1,0 +1,261 @@
+/* Forest Ink cat — nekopeek (dir-3 §6 colourway, §7 motion)
+   Scoped under .cat-host; state via [data-state] on the host.
+   Same class contract as cat.svg. Flat fills only, no gradients.
+   All animations use transform/opacity only. */
+
+/* ---------- paint (Forest Ink §6) ---------- */
+.cat-host .cat-svg,
+.cat-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.cat-host .fur {
+  fill: var(--cat-fur);
+  stroke: var(--cat-ink);
+  stroke-width: 2.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cat-host .tail-shape {
+  fill: var(--cat-fur);
+  stroke: var(--cat-ink);
+  stroke-width: 2.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cat-host .inner-ear {
+  fill: var(--cat-inner-ear);
+  stroke: var(--cat-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.cat-host .pad { fill: var(--cat-pad); }
+
+.cat-host .nose {
+  fill: var(--cat-nose);
+  stroke: var(--cat-ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.cat-host .cheek {
+  fill: var(--cat-cheek);
+  opacity: 0.6;
+}
+
+.cat-host .eye-dot { fill: var(--cat-ink); }
+
+.cat-host .line {
+  fill: none;
+  stroke: var(--cat-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cat-host .line-thin {
+  fill: none;
+  stroke: var(--cat-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.cat-host .stripe {
+  fill: none;
+  stroke: var(--cat-stripe);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+/* Toe lines are subpixel speckle at widget size — hidden always. */
+.cat-host .toe { display: none; }
+
+/* Floating "z" letters (idle only, see state visibility below). */
+.cat-host .z {
+  font-family: var(--font-hand);
+  font-style: italic;
+  font-weight: 700;
+  fill: var(--cat-z);
+  opacity: 0;
+  text-anchor: middle;
+}
+.cat-host .z1 { font-size: 10px; }
+.cat-host .z2 { font-size: 13px; }
+.cat-host .z3 { font-size: 16px; }
+
+/* ---------- state visibility ----------
+   All variants hidden by default; exactly one face set per state. */
+.cat-host .eyes-open,
+.cat-host .eyes-closed,
+.cat-host .eyes-happy,
+.cat-host .eyes-flat,
+.cat-host .brows,
+.cat-host .cheeks,
+.cat-host .zzz,
+.cat-host .mouth-omega,
+.cat-host .mouth-happy,
+.cat-host .mouth-worried,
+.cat-host .mouth-flat { display: none; }
+
+.cat-host[data-state="idle"] .eyes-closed { display: block; }
+.cat-host[data-state="idle"] .mouth-omega { display: block; }
+.cat-host[data-state="idle"] .zzz { display: block; }
+
+.cat-host[data-state="running"] .eyes-open { display: block; }
+.cat-host[data-state="running"] .mouth-omega { display: block; }
+
+.cat-host[data-state="done"] .eyes-happy { display: block; }
+.cat-host[data-state="done"] .mouth-happy { display: block; }
+.cat-host[data-state="done"] .cheeks { display: block; }
+
+.cat-host[data-state="worried"] .eyes-open { display: block; }
+.cat-host[data-state="worried"] .brows { display: block; }
+.cat-host[data-state="worried"] .mouth-worried { display: block; }
+
+.cat-host[data-state="offline"] .eyes-flat { display: block; }
+.cat-host[data-state="offline"] .mouth-flat { display: block; }
+
+/* ---------- transform origins (fill-box) ---------- */
+.cat-host .breath { transform-box: fill-box; transform-origin: 50% 88%; }
+.cat-host .ear-l { transform-box: fill-box; transform-origin: 72% 92%; }
+.cat-host .ear-r { transform-box: fill-box; transform-origin: 28% 92%; }
+.cat-host .tail { transform-box: fill-box; transform-origin: 16% 88%; }
+.cat-host .paw { transform-box: fill-box; transform-origin: 50% 18%; }
+.cat-host .eyes-open { transform-box: fill-box; transform-origin: center; }
+.cat-host .z { transform-box: fill-box; transform-origin: center; }
+
+/* ---------- static poses per state ---------- */
+.cat-host[data-state="idle"] .ear-l { transform: rotate(-7deg); }
+.cat-host[data-state="idle"] .ear-r { transform: rotate(7deg); }
+
+.cat-host[data-state="worried"] .ear-r { transform: rotate(27deg); }
+.cat-host[data-state="worried"] .breath { transform: rotate(-2deg); }
+
+.cat-host[data-state="offline"] .ear-l { transform: rotate(-32deg); }
+.cat-host[data-state="offline"] .ear-r { transform: rotate(32deg); }
+
+/* ---------- offline palette (Forest Ink §6, green-grey) ---------- */
+.cat-host[data-state="offline"] .fur,
+.cat-host[data-state="offline"] .tail-shape {
+  fill: var(--cat-fur-off);
+  stroke: var(--cat-ink-off);
+}
+.cat-host[data-state="offline"] .inner-ear {
+  fill: var(--cat-inner-off);
+  stroke: var(--cat-ink-off);
+}
+.cat-host[data-state="offline"] .pad { fill: var(--cat-pad-off); }
+.cat-host[data-state="offline"] .nose {
+  fill: var(--cat-pad-off);
+  stroke: var(--cat-ink-off);
+}
+.cat-host[data-state="offline"] .stripe { stroke: var(--cat-nose-off); }
+.cat-host[data-state="offline"] .line,
+.cat-host[data-state="offline"] .line-thin,
+.cat-host[data-state="offline"] .toe { stroke: var(--cat-ink-off); }
+.cat-host[data-state="offline"] .eye-dot { fill: var(--cat-ink-off); }
+
+/* ---------- small-host emphasis (worried must read at header size) ---------- */
+.cat-host.small[data-state="worried"] .brows .line { stroke-width: 4.2; }
+.cat-host.small[data-state="worried"] .mouth-worried { stroke-width: 3.4; }
+
+/* ---------- motion assignments (Forest Ink §7) ---------- */
+.cat-host[data-state="idle"] .breath {
+  animation: breath 3.2s ease-in-out infinite alternate;
+}
+.cat-host[data-state="idle"] .z1 { animation: zzzFloat 3.6s linear infinite; }
+.cat-host[data-state="idle"] .z2 { animation: zzzFloat 3.6s linear infinite 1.2s; }
+.cat-host[data-state="idle"] .z3 { animation: zzzFloat 3.6s linear infinite 2.4s; }
+
+.cat-host[data-state="running"] .breath {
+  animation: breathFast 1.8s ease-in-out infinite alternate;
+}
+.cat-host[data-state="running"] .eyes-open {
+  animation: blink 4.2s linear infinite;
+}
+.cat-host[data-state="running"] .ear-r {
+  animation: earTwitch 5s ease-in-out infinite;
+}
+.cat-host[data-state="running"] .tail {
+  animation: tailSway 1.4s ease-in-out infinite alternate;
+}
+.cat-host[data-state="running"] .paw {
+  animation: pawKnead 0.9s ease-in-out infinite alternate;
+}
+
+.cat-host[data-state="done"] .breath {
+  animation: happyBounce 1.6s ease-in-out infinite alternate;
+}
+.cat-host[data-state="done"] .tail {
+  animation: tailSway 2.6s ease-in-out infinite alternate;
+}
+
+/* Worried: alert freeze — no motion in any animated part. */
+.cat-host[data-state="worried"] .breath,
+.cat-host[data-state="worried"] .ear-l,
+.cat-host[data-state="worried"] .ear-r,
+.cat-host[data-state="worried"] .tail,
+.cat-host[data-state="worried"] .paw,
+.cat-host[data-state="worried"] .eyes-open,
+.cat-host[data-state="worried"] .z { animation: none; }
+
+/* Offline: all-animation kill-switch on every animated part. */
+.cat-host[data-state="offline"] .breath,
+.cat-host[data-state="offline"] .ear-l,
+.cat-host[data-state="offline"] .ear-r,
+.cat-host[data-state="offline"] .tail,
+.cat-host[data-state="offline"] .paw,
+.cat-host[data-state="offline"] .eyes-open,
+.cat-host[data-state="offline"] .z { animation: none !important; }
+
+/* ---------- keyframes (transform/opacity only) ---------- */
+@keyframes breath {
+  from { transform: scale(1); }
+  to { transform: scale(1.025); }
+}
+@keyframes breathFast {
+  from { transform: scale(1); }
+  to { transform: scale(1.015); }
+}
+@keyframes happyBounce {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-2px) scale(1.01); }
+}
+@keyframes blink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.08); }
+  98% { transform: scaleY(1); }
+}
+@keyframes earTwitch {
+  0%, 86%, 100% { transform: rotate(0deg); }
+  89% { transform: rotate(-11deg); }
+  92% { transform: rotate(4deg); }
+  95% { transform: rotate(0deg); }
+}
+@keyframes tailSway {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(7deg); }
+}
+@keyframes pawKnead {
+  from { transform: translateY(0) rotate(-2deg); }
+  to { transform: translateY(-3.5px) rotate(3deg); }
+}
+@keyframes zzzFloat {
+  0% { opacity: 0; transform: translateY(3px) scale(0.8); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-11px) scale(1.18); }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cat-host * { animation: none !important; }
+  /* Sleeping still reads without motion: static "z" letters. */
+  .cat-host[data-state="idle"] .z { opacity: 0.8; }
+}

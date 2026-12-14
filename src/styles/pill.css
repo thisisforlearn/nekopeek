@@ -1,0 +1,151 @@
+/* Forest Ink — pill (dir-3 §4 layout, §1 tokens, §3 type, §8 focus).
+   Tokens/global (#app position:relative, [hidden], button base) come from
+   tokens.css, imported before this file. Sizes in rem so the Size slider
+   (root font-size) scales the pill; comments give the 100% px values.
+   .cat-host.small (panel header, 36px) is sized in panel.css, not here.
+   No gradients. */
+
+/* ---------- shell: 168 × 66px at 100% (§4) ---------- */
+#pill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 0.375rem; /* 6px left/right; inner text column = 75px (§4) */
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-pill); /* 20px */
+  box-shadow: var(--shadow-inset-light);
+  backdrop-filter: blur(8px);
+  color: var(--paper);
+  font-family: var(--font-ui);
+  cursor: grab;
+  -webkit-app-region: drag;
+}
+
+/* Interactive children must not drag the window (preserved behaviour). */
+#pill-button,
+#expand-btn {
+  -webkit-app-region: no-drag;
+}
+
+/* ---------- cat (pill instance): 40 × 40px at 100% ---------- */
+.cat-host {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  pointer-events: none;
+}
+
+/* ---------- text block (§3 pill type scale) ---------- */
+#pill-button {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0.375rem; /* 6px gap after cat (§4) */
+  padding: 0.125rem 0.1875rem; /* 2px 3px */
+  border-radius: var(--radius-control); /* 10px */
+  cursor: pointer;
+}
+/* Pill sits flush to the window edge: ring draws inward (§8). */
+#pill-button:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: -2px;
+}
+
+.pill-count {
+  font-size: clamp(12px, 0.875rem, 14px); /* 14px nominal, 12px floor at 70% scale */
+  font-weight: 700;
+  line-height: 1.125rem; /* 18px */
+  color: var(--paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill-timer {
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 0.75rem, 12px); /* 12px nominal, 11px floor */
+  font-weight: 500;
+  line-height: 1rem; /* 16px */
+  color: var(--paper-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 0; /* empty timer collapses; block recentres (§4) */
+}
+/* 2px line gap (§4) only when a timer is present, so empty stays collapsed. */
+.pill-timer:not(:empty) {
+  margin-top: 0.125rem;
+}
+
+/* ---------- expand button: 28 × 28px ghost (§4) ---------- */
+#expand-btn {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: 0.3125rem; /* 5px gap before (§4) */
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--edge-subtle);
+  border-radius: var(--radius-control); /* 10px */
+  color: var(--paper);
+  font-size: clamp(12px, 1rem, 16px); /* 16px glyph ‹, 12px floor */
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--ease-out),
+    border-color 120ms var(--ease-out),
+    color 120ms var(--ease-out);
+}
+#expand-btn:hover {
+  background: var(--forest-raised);
+  border-color: var(--edge-strong);
+}
+#expand-btn:active {
+  background: var(--forest-raised-2);
+}
+/* Expand keeps the outward ring: it has 6px of right pad to draw into (§8). */
+#expand-btn:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+/* ---------- badge: absolute overlay, never in flow (§4) ---------- */
+#pill-badge {
+  position: absolute;
+  top: 0.3125rem; /* 5px */
+  right: 0.3125rem; /* 5px */
+  z-index: 1;
+  min-width: 1.25rem; /* 20px; grows for 2-digit counts */
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-badge); /* 999px */
+  background: var(--clay);
+  color: var(--paper-on-clay);
+  font-size: clamp(11px, 0.6875rem, 12px); /* 11px nominal/floor */
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  /* Separation ring over the translucent panel (R2 mitigation). */
+  box-shadow: 0 0 0 1.5px var(--forest-900);
+  animation: badgepop 140ms var(--ease-out);
+}
+/* Popup only runs when unhidden: display:none -> grid restarts it. */
+#pill-badge[hidden] {
+  display: none !important;
+}
+@keyframes badgepop {
+  from { transform: scale(0.6); }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pill-badge {
+    animation: none;
+  }
+}

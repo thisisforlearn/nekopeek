@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nekopeek — cat state prototype</title>
+<style>
+  /* nekopeek palette — see cat-design.md (keep the two in sync) */
+  :root{
+    --paper:#F6F1E8;
+    --card:#FFFDF7;
+    --ink:#38322C;
+    --ink-soft:#6F665C;
+    --line:#E2D7C4;
+    --fur:#EADBC3;
+    --fur-dark:#CDB38F;
+    --fur-grey:#B9BFC4;
+    --fur-grey-dark:#9AA2A8;
+    --pink:#E7A9A2;
+    --pink-soft:#F0C4BE;
+    --nose:#C97E76;
+    --cheek:#EFAFA5;
+    --zzz:#7E93A6;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.45;
+  }
+  .wrap{max-width:1020px;margin:0 auto;padding:32px 20px 48px}
+  header{margin-bottom:24px}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:.2px}
+  h1 .jp{font-weight:400;color:var(--ink-soft)}
+  .lede{margin:0;color:var(--ink-soft);max-width:62ch}
+  .lede code,.card code{
+    font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.86em;
+    background:#EFE7D8;border:1px solid var(--line);border-radius:6px;padding:1px 5px;
+  }
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:16px;margin:8px 0 28px;
+  }
+  .card{
+    margin:0;background:var(--card);border:1.5px solid var(--line);border-radius:18px;
+    padding:18px 14px 14px;text-align:center;
+    box-shadow:0 1px 0 rgba(56,50,44,.04),0 10px 22px -18px rgba(56,50,44,.35);
+  }
+  .card h2{font-size:16px;margin:10px 0 2px}
+  .card p{margin:2px 0 8px;color:var(--ink-soft);font-size:13.5px;min-height:38px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:#9AA2A8;display:inline-block}
+  .dot.idle{background:#8FA3B8}.dot.running{background:#C9902E}
+  .dot.done{background:#7FB069}.dot.worried{background:#D97757}.dot.offline{background:#9AA2A8}
+
+  /* ---------- cat (the contract: .cat[data-state="…"]) ---------- */
+  .cat{display:block;margin:0 auto}
+  .cat-big{width:132px;height:132px}
+  .cat-48{width:48px;height:48px}
+  .cat-64{width:64px;height:64px}
+
+  .fur{fill:var(--fur);stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+  .tail-shape{fill:var(--fur);stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+  .inner-ear{fill:var(--pink);stroke:var(--ink);stroke-width:1.3;stroke-linejoin:round}
+  .pad{fill:var(--pink-soft)}
+  .nose{fill:var(--nose);stroke:var(--ink);stroke-width:1.1;stroke-linejoin:round}
+  .cheek{fill:var(--cheek);opacity:.6}
+  .eye-dot{fill:var(--ink)}
+  .line{fill:none;stroke:var(--ink);stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+  .line-thin{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;opacity:.45}
+  .stripe{fill:none;stroke:var(--fur-dark);stroke-width:2.4;stroke-linecap:round}
+  .toe{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round;opacity:.65}
+
+  /* part visibility per state — everything is drawn, CSS picks what shows */
+  .eyes-closed,.eyes-happy,.eyes-flat,.brows,.cheeks,.zzz,
+  .mouth-omega,.mouth-happy,.mouth-worried,.mouth-flat{display:none}
+  .eyes-open{display:none}
+
+  .cat[data-state="idle"]    .eyes-closed{display:block}
+  .cat[data-state="idle"]    .mouth-omega{display:block}
+  .cat[data-state="idle"]    .zzz{display:block}
+  .cat[data-state="running"] .eyes-open{display:block}
+  .cat[data-state="running"] .mouth-omega{display:block}
+  .cat[data-state="done"]    .eyes-happy{display:block}
+  .cat[data-state="done"]    .mouth-happy{display:block}
+  .cat[data-state="done"]    .cheeks{display:block}
+  .cat[data-state="worried"] .eyes-open{display:block}
+  .cat[data-state="worried"] .brows{display:block}
+  .cat[data-state="worried"] .mouth-worried{display:block}
+  .cat[data-state="offline"] .eyes-flat{display:block}
+  .cat[data-state="offline"] .mouth-flat{display:block}
+
+  /* transform origins inside SVG (fill-box = element's own box) */
+  .breath{transform-box:fill-box;transform-origin:50% 88%}
+  .ear-l{transform-box:fill-box;transform-origin:72% 92%}
+  .ear-r{transform-box:fill-box;transform-origin:28% 92%}
+  .tail{transform-box:fill-box;transform-origin:16% 88%}
+  .paw{transform-box:fill-box;transform-origin:50% 18%}
+  .eyes-open{transform-box:fill-box;transform-origin:center}
+  .z{transform-box:fill-box;transform-origin:center}
+
+  /* static ear / head poses per state */
+  .cat[data-state="idle"] .ear-l{transform:rotate(-7deg)}
+  .cat[data-state="idle"] .ear-r{transform:rotate(7deg)}
+  .cat[data-state="worried"] .ear-r{transform:rotate(27deg)}   /* one ear flattened */
+  .cat[data-state="worried"] .breath{transform:rotate(-2deg)}  /* slight concerned tilt */
+  .cat[data-state="offline"] .ear-l{transform:rotate(-32deg)}  /* both ears flat */
+  .cat[data-state="offline"] .ear-r{transform:rotate(32deg)}
+
+  /* offline: desaturated grey cat */
+  .cat[data-state="offline"] .fur,
+  .cat[data-state="offline"] .tail-shape{fill:var(--fur-grey)}
+  .cat[data-state="offline"] .inner-ear{fill:#CBD0D4}
+  .cat[data-state="offline"] .pad{fill:var(--fur-grey-dark)}
+  .cat[data-state="offline"] .nose{fill:var(--fur-grey-dark)}
+  .cat[data-state="offline"] .stripe{stroke:var(--fur-grey-dark)}
+  .cat[data-state="offline"] .line,
+  .cat[data-state="offline"] .line-thin,
+  .cat[data-state="offline"] .toe{stroke:#6E767E}
+
+  /* zzz lettering */
+  .z{
+    font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;
+    fill:var(--zzz);opacity:0;text-anchor:middle;
+  }
+  .z1{font-size:10px}.z2{font-size:13px}.z3{font-size:16px}
+
+  /* ---------- animation ---------- */
+  .cat[data-state="idle"] .breath{animation:breath 3.2s ease-in-out infinite alternate}
+  .cat[data-state="idle"] .z1{animation:zzzFloat 3.6s linear infinite}
+  .cat[data-state="idle"] .z2{animation:zzzFloat 3.6s linear infinite 1.2s}
+  .cat[data-state="idle"] .z3{animation:zzzFloat 3.6s linear infinite 2.4s}
+
+  .cat[data-state="running"] .breath{animation:breathFast 1.8s ease-in-out infinite alternate}
+  .cat[data-state="running"] .eyes-open{animation:blink 4.2s linear infinite}
+  .cat[data-state="running"] .ear-r{animation:earTwitch 5s ease-in-out infinite}
+  .cat[data-state="running"] .tail{animation:tailSway 1.4s ease-in-out infinite alternate}
+  .cat[data-state="running"] .paw{animation:pawKnead .9s ease-in-out infinite alternate}
+
+  .cat[data-state="done"] .breath{animation:happyBounce 1.6s ease-in-out infinite alternate}
+  .cat[data-state="done"] .tail{animation:tailSway 2.6s ease-in-out infinite alternate}
+
+  /* worried: alert freeze — no blink, no sway; pose only */
+  .cat[data-state="worried"] .breath,
+  .cat[data-state="worried"] .tail,
+  .cat[data-state="worried"] .paw,
+  .cat[data-state="worried"] .eyes-open{animation:none}
+
+  /* offline: nothing moves, ever */
+  .cat[data-state="offline"] .breath,
+  .cat[data-state="offline"] .ear-l,.cat[data-state="offline"] .ear-r,
+  .cat[data-state="offline"] .tail,.cat[data-state="offline"] .paw,
+  .cat[data-state="offline"] .eyes-open,.cat[data-state="offline"] .z{animation:none !important}
+
+  @keyframes breath{from{transform:scale(1)}to{transform:scale(1.025)}}
+  @keyframes breathFast{from{transform:scale(1)}to{transform:scale(1.015)}}
+  @keyframes happyBounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-2px) scale(1.01)}}
+  @keyframes blink{
+    0%,91%,100%{transform:scaleY(1)}
+    95%{transform:scaleY(.08)}
+    98%{transform:scaleY(1)}
+  }
+  @keyframes earTwitch{
+    0%,86%,100%{transform:rotate(0deg)}
+    89%{transform:rotate(-11deg)}
+    92%{transform:rotate(4deg)}
+    95%{transform:rotate(0deg)}
+  }
+  @keyframes tailSway{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+  @keyframes pawKnead{
+    from{transform:translateY(0) rotate(-2deg)}
+    to{transform:translateY(-3.5px) rotate(3deg)}
+  }
+  @keyframes zzzFloat{
+    0%{opacity:0;transform:translateY(3px) scale(.8)}
+    25%{opacity:1}
+    100%{opacity:0;transform:translateY(-11px) scale(1.18)}
+  }
+
+  /* size proof + footer notes */
+  .sizes{
+    background:var(--card);border:1.5px solid var(--line);border-radius:18px;
+    padding:18px 20px;display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;margin-bottom:20px;
+  }
+  .sizes figure{margin:0;text-align:center}
+  .sizes figcaption{margin-top:8px;font-size:13px;color:var(--ink-soft)}
+  .sizes figcaption code{
+    font-family:ui-monospace,Consolas,monospace;font-size:.86em;
+    background:#EFE7D8;border:1px solid var(--line);border-radius:6px;padding:1px 5px;
+  }
+  .notes{color:var(--ink-soft);font-size:14px;max-width:72ch}
+  .notes li{margin:4px 0}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important}
+    /* keep a single readable sleep cue, without the float */
+    .cat[data-state="idle"] .z{opacity:.8}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>nekopeek <span class="jp">— cat states</span></h1>
+    <p class="lede">One hand-drawn SVG cat, five agent states. The real app changes only
+    <code>data-state</code> on <code>.cat</code> — no markup swap, no JS repaint. Inline CSS + SVG only, no external assets.</p>
+  </header>
+
+  <main>
+    <div class="grid">
+
+      <!-- ============ idle ============ -->
+      <figure class="card">
+        <svg class="cat cat-big" data-state="idle" viewBox="0 0 100 100" role="img" aria-labelledby="t-idle">
+          <title id="t-idle">Sleeping cat, idle</title>
+          <path class="tail-shape tail" d="M68 84 C82 82 91 70 90 55 C89 45 84 38 77 36 C80 44 80 54 76 62 C72 70 67 74 62 76 C65 80 66 82 68 84 Z"/>
+          <g class="breath">
+            <g class="ear-l">
+              <path class="fur" d="M31 33 C27 23 24 14 24 11 C24 8.5 26 7.5 28.5 9 C35 13.5 43 18.5 48 22.5 C42 27.5 36 30.5 31 33 Z"/>
+              <path class="inner-ear" d="M31.5 26.5 C29.5 20.5 28.5 16.5 29.5 14.5 C34 17 38.5 20 41.5 23 C38 25 34.5 26 31.5 26.5 Z"/>
+            </g>
+            <g class="ear-r">
+              <path class="fur" d="M69 33 C73 23 76 14 76 11 C76 8.5 74 7.5 71.5 9 C65 13.5 57 18.5 52 22.5 C58 27.5 64 30.5 69 33 Z"/>
+              <path class="inner-ear" d="M68.5 26.5 C70.5 20.5 71.5 16.5 70.5 14.5 C66 17 61.5 20 58.5 23 C62 25 65.5 26 68.5 26.5 Z"/>
+            </g>
+            <path class="fur" d="M50 70 C36 70 28 79 28 91 C28 94 31 95 35 95 L65 95 C69 95 72 94 72 91 C72 79 64 70 50 70 Z"/>
+            <path class="fur" d="M50 17 C65 17 77 29 77 46 C77 64 65 75 50 75 C35 75 23 64 23 46 C23 29 35 17 50 17 Z"/>
+            <path class="stripe" d="M41.5 23 L42 29 M50 21 L50 28 M58.5 23 L58 29"/>
+            <ellipse class="cheek cheeks" cx="31" cy="57" rx="5" ry="3"/>
+            <ellipse class="cheek cheeks" cx="69" cy="57" rx="5" ry="3"/>
+            <g class="eyes-open"><ellipse class="eye-dot" cx="37" cy="48" rx="3.2" ry="4.6"/><ellipse class="eye-dot" cx="63" cy="48" rx="3.2" ry="4.6"/></g>
+            <g class="eyes-closed"><path class="line" d="M32 48 Q37 52.5 42 48"/><path class="line" d="M58 48 Q63 52.5 68 48"/></g>
+            <g class="eyes-happy"><path class="line" d="M32 51.5 Q37 43 42 51.5"/><path class="line" d="M58 51.5 Q63 43 68 51.5"/></g>
+            <g class="eyes-flat"><path class="line" d="M33 49 L41 49"/><path class="line" d="M59 49 L67 49"/></g>
+            <g class="brows"><path class="line" d="M31 40.5 L43 36.5"/><path class="line" d="M69 40.5 L57 36.5"/></g>
+            <path class="nose" d="M46.5 55 L53.5 55 L50 59 Z"/>
+            <path class="line mouth-omega" d="M50 59 C50 62 47 63 45 61.5 M50 59 C50 62 53 63 55 61.5"/>
+            <path class="line mouth-happy" d="M43 60.5 Q50 67.5 57 60.5"/>
+            <path class="line mouth-worried" d="M44 64 Q47 61.5 50 64 Q53 66.5 56 64"/>
+            <path class="line mouth-flat" d="M45 63.5 L55 63.5"/>
+            <path class="line-thin" d="M24 53 L10 50 M23 58.5 L9 59.5 M26 63.5 L14 67.5"/>
+            <path class="line-thin" d="M76 53 L90 50 M77 58.5 L91 59.5 M74 63.5 L86 67.5"/>
+            <g class="paw">
+              <path class="fur" d="M42 95 C42 87.5 46.5 83 52.5 83 C58.5 83 63 87.5 63 95 Z"/>
+              <ellipse class="pad" cx="52.5" cy="92" rx="4" ry="2.4"/>
+              <path class="toe" d="M47 86.5 L47 90.5 M58 86.5 L58 90.5"/>
+            </g>
+          </g>
+          <g class="zzz" aria-hidden="true"><text class="z z1" x="79" y="24">z</text><text class="z z2" x="86" y="16">z</text><text class="z z3" x="92" y="8">z</text></g>
+        </svg>
+        <figcaption><h2>Idle / sleeping</h2><p>Closed eyes, slow breathing, floating z&#8202;z&#8202;z.</p>
+        <span class="chip"><span class="dot idle"></span><code>data-state="idle"</code></span></figcaption>
+      </figure>
+
+      <!-- ============ running ============ -->
+      <figure class="card">
+        <svg class="cat cat-big" data-state="running" viewBox="0 0 100 100" role="img" aria-labelledby="t-running">
+          <title id="t-running">Alert cat, working</title>
+          <path class="tail-shape tail" d="M68 84 C82 82 91 70 90 55 C89 45 84 38 77 36 C80 44 80 54 76 62 C72 70 67 74 62 76 C65 80 66 82 68 84 Z"/>
+          <g class="breath">
+            <g class="ear-l">
+              <path class="fur" d="M31 33 C27 23 24 14 24 11 C24 8.5 26 7.5 28.5 9 C35 13.5 43 18.5 48 22.5 C42 27.5 36 30.5 31 33 Z"/>
+              <path class="inner-ear" d="M31.5 26.5 C29.5 20.5 28.5 16.5 29.5 14.5 C34 17 38.5 20 41.5 23 C38 25 34.5 26 31.5 26.5 Z"/>
+            </g>
+            <g class="ear-r">
+              <path class="fur" d="M69 33 C73 23 76 14 76 11 C76 8.5 74 7.5 71.5 9 C65 13.5 57 18.5 52 22.5 C58 27.5 64 30.5 69 33 Z"/>
+              <path class="inner-ear" d="M68.5 26.5 C70.5 20.5 71.5 16.5 70.5 14.5 C66 17 61.5 20 58.5 23 C62 25 65.5 26 68.5 26.5 Z"/>
+            </g>
+            <path class="fur" d="M50 70 C36 70 28 79 28 91 C28 94 31 95 35 95 L65 95 C69 95 72 94 72 91 C72 79 64 70 50 70 Z"/>
+            <path class="fur" d="M50 17 C65 17 77 29 77 46 C77 64 65 75 50 75 C35 75 23 64 23 46 C23 29 35 17 50 17 Z"/>
+            <path class="stripe" d="M41.5 23 L42 29 M50 21 L50 28 M58.5 23 L58 29"/>
+            <ellipse class="cheek cheeks" cx="31" cy="57" rx="5" ry="3"/>
+            <ellipse class="cheek cheeks" cx="69" cy="57" rx="5" ry="3"/>
+            <g class="eyes-open"><ellipse class="eye-dot" cx="37" cy="48" rx="3.2" ry="4.6"/><ellipse class="eye-dot" cx="63" cy="48" rx="3.2" ry="4.6"/></g>
+            <g class="eyes-closed"><path class="line" d="M32 48 Q37 52.5 42 48"/><path class="line" d="M58 48 Q63 52.5 68 48"/></g>
+            <g class="eyes-happy"><path class="line" d="M32 51.5 Q37 43 42 51.5"/><path class="line" d="M58 51.5 Q63 43 68 51.5"/></g>
+            <g class="eyes-flat"><path class="line" d="M33 49 L41 49"/><path class="line" d="M59 49 L67 49"/></g>
+            <g class="brows"><path class="line" d="M31 40.5 L43 36.5"/><path class="line" d="M69 40.5 L57 36.5"/></g>
+            <path class="nose" d="M46.5 55 L53.5 55 L50 59 Z"/>
+            <path class="line mouth-omega" d="M50 59 C50 62 47 63 45 61.5 M50 59 C50 62 53 63 55 61.5"/>
+            <path class="line mouth-happy" d="M43 60.5 Q50 67.5 57 60.5"/>
+            <path class="line mouth-worried" d="M44 64 Q47 61.5 50 64 Q53 66.5 56 64"/>
+            <path class="line mouth-flat" d="M45 63.5 L55 63.5"/>
+            <path class="line-thin" d="M24 53 L10 50 M23 58.5 L9 59.5 M26 63.5 L14 67.5"/>
+            <path class="line-thin" d="M76 53 L90 50 M77 58.5 L91 59.5 M74 63.5 L86 67.5"/>
+            <g class="paw">
+              <path class="fur" d="M42 95 C42 87.5 46.5 83 52.5 83 C58.5 83 63 87.5 63 95 Z"/>
+              <ellipse class="pad" cx="52.5" cy="92" rx="4" ry="2.4"/>
+              <path class="toe" d="M47 86.5 L47 90.5 M58 86.5 L58 90.5"/>
+            </g>
+          </g>
+          <g class="zzz" aria-hidden="true"><text class="z z1" x="79" y="24">z</text><text class="z z2" x="86" y="16">z</text><text class="z z3" x="92" y="8">z</text></g>
+        </svg>
+        <figcaption><h2>Running / working</h2><p>Ears up, blinking, kneading a paw, tail flicking.</p>
+        <span class="chip"><span class="dot running"></span><code>data-state="running"</code></span></figcaption>
+      </figure>
+
+      <!-- ============ done ============ -->
+      <figure class="card">
+        <svg class="cat cat-big" data-state="done" viewBox="0 0 100 100" role="img" aria-labelledby="t-done">
+          <title id="t-done">Happy cat, task finished</title>
+          <path class="tail-shape tail" d="M68 84 C82 82 91 70 90 55 C89 45 84 38 77 36 C80 44 80 54 76 62 C72 70 67 74 62 76 C65 80 66 82 68 84 Z"/>
+          <g class="breath">
+            <g class="ear-l">
+              <path class="fur" d="M31 33 C27 23 24 14 24 11 C24 8.5 26 7.5 28.5 9 C35 13.5 43 18.5 48 22.5 C42 27.5 36 30.5 31 33 Z"/>
+              <path class="inner-ear" d="M31.5 26.5 C29.5 20.5 28.5 16.5 29.5 14.5 C34 17 38.5 20 41.5 23 C38 25 34.5 26 31.5 26.5 Z"/>
+            </g>
+            <g class="ear-r">
+              <path class="fur" d="M69 33 C73 23 76 14 76 11 C76 8.5 74 7.5 71.5 9 C65 13.5 57 18.5 52 22.5 C58 27.5 64 30.5 69 33 Z"/>
+              <path class="inner-ear" d="M68.5 26.5 C70.5 20.5 71.5 16.5 70.5 14.5 C66 17 61.5 20 58.5 23 C62 25 65.5 26 68.5 26.5 Z"/>
+            </g>
+            <path class="fur" d="M50 70 C36 70 28 79 28 91 C28 94 31 95 35 95 L65 95 C69 95 72 94 72 91 C72 79 64 70 50 70 Z"/>
+            <path class="fur" d="M50 17 C65 17 77 29 77 46 C77 64 65 75 50 75 C35 75 23 64 23 46 C23 29 35 17 50 17 Z"/>
+            <path class="stripe" d="M41.5 23 L42 29 M50 21 L50 28 M58.5 23 L58 29"/>
+            <ellipse class="cheek cheeks" cx="31" cy="57" rx="5" ry="3"/>
+            <ellipse class="cheek cheeks" cx="69" cy="57" rx="5" ry="3"/>
+            <g class="eyes-open"><ellipse class="eye-dot" cx="37" cy="48" rx="3.2" ry="4.6"/><ellipse class="eye-dot" cx="63" cy="48" rx="3.2" ry="4.6"/></g>
+            <g class="eyes-closed"><path class="line" d="M32 48 Q37 52.5 42 48"/><path class="line" d="M58 48 Q63 52.5 68 48"/></g>
+            <g class="eyes-happy"><path class="line" d="M32 51.5 Q37 43 42 51.5"/><path class="line" d="M58 51.5 Q63 43 68 51.5"/></g>
+            <g class="eyes-flat"><path class="line" d="M33 49 L41 49"/><path class="line" d="M59 49 L67 49"/></g>
+            <g class="brows"><path class="line" d="M31 40.5 L43 36.5"/><path class="line" d="M69 40.5 L57 36.5"/></g>
+            <path class="nose" d="M46.5 55 L53.5 55 L50 59 Z"/>
+            <path class="line mouth-omega" d="M50 59 C50 62 47 63 45 61.5 M50 59 C50 62 53 63 55 61.5"/>
+            <path class="line mouth-happy" d="M43 60.5 Q50 67.5 57 60.5"/>
+            <path class="line mouth-worried" d="M44 64 Q47 61.5 50 64 Q53 66.5 56 64"/>
+            <path class="line mouth-flat" d="M45 63.5 L55 63.5"/>
+            <path class="line-thin" d="M24 53 L10 50 M23 58.5 L9 59.5 M26 63.5 L14 67.5"/>
+            <path class="line-thin" d="M76 53 L90 50 M77 58.5 L91 59.5 M74 63.5 L86 67.5"/>
+            <g class="paw">
+              <path class="fur" d="M42 95 C42 87.5 46.5 83 52.5 83 C58.5 83 63 87.5 63 95 Z"/>
+              <ellipse class="pad" cx="52.5" cy="92" rx="4" ry="2.4"/>
+              <path class="toe" d="M47 86.5 L47 90.5 M58 86.5 L58 90.5"/>
+            </g>
+          </g>
+          <g class="zzz" aria-hidden="true"><text class="z z1" x="79" y="24">z</text><text class="z z2" x="86" y="16">z</text><text class="z z3" x="92" y="8">z</text></g>
+        </svg>
+        <figcaption><h2>Finished</h2><p>Recent success: &#708;&#8202;&#708; eyes, smile, gentle bounce.</p>
+        <span class="chip"><span class="dot done"></span><code>data-state="done"</code></span></figcaption>
+      </figure>
+
+      <!-- ============ worried ============ -->
+      <figure class="card">
+        <svg class="cat cat-big" data-state="worried" viewBox="0 0 100 100" role="img" aria-labelledby="t-worried">
+          <title id="t-worried">Worried cat, needs permission or error</title>
+          <path class="tail-shape tail" d="M68 84 C82 82 91 70 90 55 C89 45 84 38 77 36 C80 44 80 54 76 62 C72 70 67 74 62 76 C65 80 66 82 68 84 Z"/>
+          <g class="breath">
+            <g class="ear-l">
+              <path class="fur" d="M31 33 C27 23 24 14 24 11 C24 8.5 26 7.5 28.5 9 C35 13.5 43 18.5 48 22.5 C42 27.5 36 30.5 31 33 Z"/>
+              <path class="inner-ear" d="M31.5 26.5 C29.5 20.5 28.5 16.5 29.5 14.5 C34 17 38.5 20 41.5 23 C38 25 34.5 26 31.5 26.5 Z"/>
+            </g>
+            <g class="ear-r">
+              <path class="fur" d="M69 33 C73 23 76 14 76 11 C76 8.5 74 7.5 71.5 9 C65 13.5 57 18.5 52 22.5 C58 27.5 64 30.5 69 33 Z"/>
+              <path class="inner-ear" d="M68.5 26.5 C70.5 20.5 71.5 16.5 70.5 14.5 C66 17 61.5 20 58.5 23 C62 25 65.5 26 68.5 26.5 Z"/>
+            </g>
+            <path class="fur" d="M50 70 C36 70 28 79 28 91 C28 94 31 95 35 95 L65 95 C69 95 72 94 72 91 C72 79 64 70 50 70 Z"/>
+            <path class="fur" d="M50 17 C65 17 77 29 77 46 C77 64 65 75 50 75 C35 75 23 64 23 46 C23 29 35 17 50 17 Z"/>
+            <path class="stripe" d="M41.5 23 L42 29 M50 21 L50 28 M58.5 23 L58 29"/>
+            <ellipse class="cheek cheeks" cx="31" cy="57" rx="5" ry="3"/>
+            <ellipse class="cheek cheeks" cx="69" cy="57" rx="5" ry="3"/>
+            <g class="eyes-open"><ellipse class="eye-dot" cx="37" cy="48" rx="3.2" ry="4.6"/><ellipse class="eye-dot" cx="63" cy="48" rx="3.2" ry="4.6"/></g>
+            <g class="eyes-closed"><path class="line" d="M32 48 Q37 52.5 42 48"/><path class="line" d="M58 48 Q63 52.5 68 48"/></g>
+            <g class="eyes-happy"><path class="line" d="M32 51.5 Q37 43 42 51.5"/><path class="line" d="M58 51.5 Q63 43 68 51.5"/></g>
+            <g class="eyes-flat"><path class="line" d="M33 49 L41 49"/><path class="line" d="M59 49 L67 49"/></g>
+            <g class="brows"><path class="line" d="M31 40.5 L43 36.5"/><path class="line" d="M69 40.5 L57 36.5"/></g>
+            <path class="nose" d="M46.5 55 L53.5 55 L50 59 Z"/>
+            <path class="line mouth-omega" d="M50 59 C50 62 47 63 45 61.5 M50 59 C50 62 53 63 55 61.5"/>
+            <path class="line mouth-happy" d="M43 60.5 Q50 67.5 57 60.5"/>
+            <path class="line mouth-worried" d="M44 64 Q47 61.5 50 64 Q53 66.5 56 64"/>
+            <path class="line mouth-flat" d="M45 63.5 L55 63.5"/>
+            <path class="line-thin" d="M24 53 L10 50 M23 58.5 L9 59.5 M26 63.5 L14 67.5"/>
+            <path class="line-thin" d="M76 53 L90 50 M77 58.5 L91 59.5 M74 63.5 L86 67.5"/>
+            <g class="paw">
+              <path class="fur" d="M42 95 C42 87.5 46.5 83 52.5 83 C58.5 83 63 87.5 63 95 Z"/>
+              <ellipse class="pad" cx="52.5" cy="92" rx="4" ry="2.4"/>
+              <path class="toe" d="M47 86.5 L47 90.5 M58 86.5 L58 90.5"/>
+            </g>
+          </g>
+          <g class="zzz" aria-hidden="true"><text class="z z1" x="79" y="24">z</text><text class="z z2" x="86" y="16">z</text><text class="z z3" x="92" y="8">z</text></g>
+        </svg>
+        <figcaption><h2>Needs permission / error</h2><p>Worried brows, one ear flattened, frozen mid-thought.</p>
+        <span class="chip"><span class="dot worried"></span><code>data-state="worried"</code></span></figcaption>
+      </figure>
+
+      <!-- ============ offline ============ -->
+      <figure class="card">
+        <svg class="cat cat-big" data-state="offline" viewBox="0 0 100 100" role="img" aria-labelledby="t-offline">
+          <title id="t-offline">Grey cat, offline</title>
+          <path class="tail-shape tail" d="M68 84 C82 82 91 70 90 55 C89 45 84 38 77 36 C80 44 80 54 76 62 C72 70 67 74 62 76 C65 80 66 82 68 84 Z"/>
+          <g class="breath">
+            <g class="ear-l">
+              <path class="fur" d="M31 33 C27 23 24 14 24 11 C24 8.5 26 7.5 28.5 9 C35 13.5 43 18.5 48 22.5 C42 27.5 36 30.5 31 33 Z"/>
+              <path class="inner-ear" d="M31.5 26.5 C29.5 20.5 28.5 16.5 29.5 14.5 C34 17 38.5 20 41.5 23 C38 25 34.5 26 31.5 26.5 Z"/>
+            </g>
+            <g class="ear-r">
+              <path class="fur" d="M69 33 C73 23 76 14 76 11 C76 8.5 74 7.5 71.5 9 C65 13.5 57 18.5 52 22.5 C58 27.5 64 30.5 69 33 Z"/>
+              <path class="inner-ear" d="M68.5 26.5 C70.5 20.5 71.5 16.5 70.5 14.5 C66 17 61.5 20 58.5 23 C62 25 65.5 26 68.5 26.5 Z"/>
+            </g>
+            <path class="fur" d="M50 70 C36 70 28 79 28 91 C28 94 31 95 35 95 L65 95 C69 95 72 94 72 91 C72 79 64 70 50 70 Z"/>
+            <path class="fur" d="M50 17 C65 17 77 29 77 46 C77 64 65 75 50 75 C35 75 23 64 23 46 C23 29 35 17 50 17 Z"/>
+            <path class="stripe" d="M41.5 23 L42 29 M50 21 L50 28 M58.5 23 L58 29"/>
+            <ellipse class="cheek cheeks" cx="31" cy="57" rx="5" ry="3"/>
+            <ellipse class="cheek cheeks" cx="69" cy="57" rx="5" ry="3"/>
+            <g class="eyes-open"><ellipse class="eye-dot" cx="37" cy="48" rx="3.2" ry="4.6"/><ellipse class="eye-dot" cx="63" cy="48" rx="3.2" ry="4.6"/></g>
+            <g class="eyes-closed"><path class="line" d="M32 48 Q37 52.5 42 48"/><path class="line" d="M58 48 Q63 52.5 68 48"/></g>
+            <g class="eyes-happy"><path class="line" d="M32 51.5 Q37 43 42 51.5"/><path class="line" d="M58 51.5 Q63 43 68 51.5"/></g>
+            <g class="eyes-flat"><path class="line" d="M33 49 L41 49"/><path class="line" d="M59 49 L67 49"/></g>
+            <g class="brows"><path class="line" d="M31 40.5 L43 36.5"/><path class="line" d="M69 40.5 L57 36.5"/></g>
+            <path class="nose" d="M46.5 55 L53.5 55 L50 59 Z"/>
+            <path class="line mouth-omega" d="M50 59 C50 62 47 63 45 61.5 M50 59 C50 62 53 63 55 61.5"/>
+            <path class="line mouth-happy" d="M43 60.5 Q50 67.5 57 60.5"/>
+            <path class="line mouth-worried" d="M44 64 Q47 61.5 50 64 Q53 66.5 56 64"/>
+            <path class="line mouth-flat" d="M45 63.5 L55 63.5"/>
+            <path class="line-thin" d="M24 53 L10 50 M23 58.5 L9 59.5 M26 63.5 L14 67.5"/>
+            <path class="line-thin" d="M76 53 L90 50 M77 58.5 L91 59.5 M74 63.5 L86 67.5"/>
+            <g class="paw">
+              <path class="fur" d="M42 95 C42 87.5 46.5 83 52.5 83 C58.5 83 63 87.5 63 95 Z"/>
+              <ellipse class="pad" cx="52.5" cy="92" rx="4" ry="2.4"/>
+              <path class="toe" d="M47 86.5 L47 90.5 M58 86.5 L58 90.5"/>
+            </g>
+          </g>
+          <g class="zzz" aria-hidden="true"><text class="z z1" x="79" y="24">z</text><text class="z z2" x="86" y="16">z</text><text class="z z3" x="92" y="8">z</text></g>
+        </svg>
+        <figcaption><h2>Offline</h2><p>Grey, flat ears, flat mouth — deliberately no animation.</p>
+        <span class="chip"><span class="dot offline"></span><code>data-state="offline"</code></span></figcaption>
+      </figure>
+    </div>
+
+    <section class="sizes" aria-label="Actual widget sizes">
+      <figure>
+        <svg class="cat cat-48" data-state="running" viewBox="0 0 100 100" role="img" aria-labelledby="s48"><title id="s48">Running cat at 48 pixels</title>
+          <path class="tail-shape tail" d="M68 84 C82 82 91 70 90 55 C89 45 84 38 77 36 C80 44 80 54 76 62 C72 70 67 74 62 76 C65 80 66 82 68 84 Z"/>
+          <g class="breath">
+            <g class="ear-l"><path class="fur" d="M31 33 C27 23 24 14 24 11 C24 8.5 26 7.5 28.5 9 C35 13.5 43 18.5 48 22.5 C42 27.5 36 30.5 31 33 Z"/><path class="inner-ear" d="M31.5 26.5 C29.5 20.5 28.5 16.5 29.5 14.5 C34 17 38.5 20 41.5 23 C38 25 34.5 26 31.5 26.5 Z"/></g>
+            <g class="ear-r"><path class="fur" d="M69 33 C73 23 76 14 76 11 C76 8.5 74 7.5 71.5 9 C65 13.5 57 18.5 52 22.5 C58 27.5 64 30.5 69 33 Z"/><path class="inner-ear" d="M68.5 26.5 C70.5 20.5 71.5 16.5 70.5 14.5 C66 17 61.5 20 58.5 23 C62 25 65.5 26 68.5 26.5 Z"/></g>
+            <path class="fur" d="M50 70 C36 70 28 79 28 91 C28 94 31 95 35 95 L65 95 C69 95 72 94 72 91 C72 79 64 70 50 70 Z"/>
+            <path class="fur" d="M50 17 C65 17 77 29 77 46 C77 64 65 75 50 75 C35 75 23 64 23 46 C23 29 35 17 50 17 Z"/>
+            <path class="stripe" d="M41.5 23 L42 29 M50 21 L50 28 M58.5 23 L58 29"/>
+            <ellipse class="cheek cheeks" cx="31" cy="57" rx="5" ry="3"/><ellipse class="cheek cheeks" cx="69" cy="57" rx="5" ry="3"/>
+            <g class="eyes-open"><ellipse class="eye-dot" cx="37" cy="48" rx="3.2" ry="4.6"/><ellipse class="eye-dot" cx="63" cy="48" rx="3.2" ry="4.6"/></g>
+            <g class="eyes-closed"><path class="line" d="M32 48 Q37 52.5 42 48"/><path class="line" d="M58 48 Q63 52.5 68 48"/></g>
+            <g class="eyes-happy"><path class="line" d="M32 51.5 Q37 43 42 51.5"/><path class="line" d="M58 51.5 Q63 43 68 51.5"/></g>
+            <g class="eyes-flat"><path class="line" d="M33 49 L41 49"/><path class="line" d="M59 49 L67 49"/></g>
+            <g class="brows"><path class="line" d="M31 40.5 L43 36.5"/><path class="line" d="M69 40.5 L57 36.5"/></g>
+            <path class="nose" d="M46.5 55 L53.5 55 L50 59 Z"/>
+            <path class="line mouth-omega" d="M50 59 C50 62 47 63 45 61.5 M50 59 C50 62 53 63 55 61.5"/>
+            <path class="line mouth-happy" d="M43 60.5 Q50 67.5 57 60.5"/>
+            <path class="line mouth-worried" d="M44 64 Q47 61.5 50 64 Q53 66.5 56 64"/>
+            <path class="line mouth-flat" d="M45 63.5 L55 63.5"/>
+            <path class="line-thin" d="M24 53 L10 50 M23 58.5 L9 59.5 M26 63.5 L14 67.5"/>
+            <path class="line-thin" d="M76 53 L90 50 M77 58.5 L91 59.5 M74 63.5 L86 67.5"/>
+            <g class="paw"><path class="fur" d="M42 95 C42 87.5 46.5 83 52.5 83 C58.5 83 63 87.5 63 95 Z"/><ellipse class="pad" cx="52.5" cy="92" rx="4" ry="2.4"/><path class="toe" d="M47 86.5 L47 90.5 M58 86.5 L58 90.5"/></g>
+          </g>
+          <g class="zzz" aria-hidden="true"><text class="z z1" x="79" y="24">z</text><text class="z z2" x="86" y="16">z</text><text class="z z3" x="92" y="8">z</text></g>
+        </svg>
+        <figcaption>running · <code>48px</code></figcaption>
+      </figure>
+      <figure>
+        <svg class="cat cat-64" data-state="idle" viewBox="0 0 100 100" role="img" aria-labelledby="s64"><title id="s64">Sleeping cat at 64 pixels</title>
+          <path class="tail-shape tail" d="M68 84 C82 82 91 70 90 55 C89 45 84 38 77 36 C80 44 80 54 76 62 C72 70 67 74 62 76 C65 80 66 82 68 84 Z"/>
+          <g class="breath">
+            <g class="ear-l"><path class="fur" d="M31 33 C27 23 24 14 24 11 C24 8.5 26 7.5 28.5 9 C35 13.5 43 18.5 48 22.5 C42 27.5 36 30.5 31 33 Z"/><path class="inner-ear" d="M31.5 26.5 C29.5 20.5 28.5 16.5 29.5 14.5 C34 17 38.5 20 41.5 23 C38 25 34.5 26 31.5 26.5 Z"/></g>
+            <g class="ear-r"><path class="fur" d="M69 33 C73 23 76 14 76 11 C76 8.5 74 7.5 71.5 9 C65 13.5 57 18.5 52 22.5 C58 27.5 64 30.5 69 33 Z"/><path class="inner-ear" d="M68.5 26.5 C70.5 20.5 71.5 16.5 70.5 14.5 C66 17 61.5 20 58.5 23 C62 25 65.5 26 68.5 26.5 Z"/></g>
+            <path class="fur" d="M50 70 C36 70 28 79 28 91 C28 94 31 95 35 95 L65 95 C69 95 72 94 72 91 C72 79 64 70 50 70 Z"/>
+            <path class="fur" d="M50 17 C65 17 77 29 77 46 C77 64 65 75 50 75 C35 75 23 64 23 46 C23 29 35 17 50 17 Z"/>
+            <path class="stripe" d="M41.5 23 L42 29 M50 21 L50 28 M58.5 23 L58 29"/>
+            <ellipse class="cheek cheeks" cx="31" cy="57" rx="5" ry="3"/><ellipse class="cheek cheeks" cx="69" cy="57" rx="5" ry="3"/>
+            <g class="eyes-open"><ellipse class="eye-dot" cx="37" cy="48" rx="3.2" ry="4.6"/><ellipse class="eye-dot" cx="63" cy="48" rx="3.2" ry="4.6"/></g>
+            <g class="eyes-closed"><path class="line" d="M32 48 Q37 52.5 42 48"/><path class="line" d="M58 48 Q63 52.5 68 48"/></g>
+            <g class="eyes-happy"><path class="line" d="M32 51.5 Q37 43 42 51.5"/><path class="line" d="M58 51.5 Q63 43 68 51.5"/></g>
+            <g class="eyes-flat"><path class="line" d="M33 49 L41 49"/><path class="line" d="M59 49 L67 49"/></g>
+            <g class="brows"><path class="line" d="M31 40.5 L43 36.5"/><path class="line" d="M69 40.5 L57 36.5"/></g>
+            <path class="nose" d="M46.5 55 L53.5 55 L50 59 Z"/>
+            <path class="line mouth-omega" d="M50 59 C50 62 47 63 45 61.5 M50 59 C50 62 53 63 55 61.5"/>
+            <path class="line mouth-happy" d="M43 60.5 Q50 67.5 57 60.5"/>
+            <path class="line mouth-worried" d="M44 64 Q47 61.5 50 64 Q53 66.5 56 64"/>
+            <path class="line mouth-flat" d="M45 63.5 L55 63.5"/>
+            <path class="line-thin" d="M24 53 L10 50 M23 58.5 L9 59.5 M26 63.5 L14 67.5"/>
+            <path class="line-thin" d="M76 53 L90 50 M77 58.5 L91 59.5 M74 63.5 L86 67.5"/>
+            <g class="paw"><path class="fur" d="M42 95 C42 87.5 46.5 83 52.5 83 C58.5 83 63 87.5 63 95 Z"/><ellipse class="pad" cx="52.5" cy="92" rx="4" ry="2.4"/><path class="toe" d="M47 86.5 L47 90.5 M58 86.5 L58 90.5"/></g>
+          </g>
+          <g class="zzz" aria-hidden="true"><text class="z z1" x="79" y="24">z</text><text class="z z2" x="86" y="16">z</text><text class="z z3" x="92" y="8">z</text></g>
+        </svg>
+        <figcaption>idle · <code>64px</code></figcaption>
+      </figure>
+      <p class="notes" style="margin:0">Actual widget sizes. Bold strokes (2.4 units at a 100-unit viewBox) and
+      dot eyes keep the face legible at 48&#8211;64px; whiskers and stripes are decoration that can fade without harming readability.</p>
+    </section>
+
+    <ul class="notes">
+      <li>State is a single attribute swap: <code>.cat[data-state="idle|running|done|worried|offline"]</code> — see <code>cat-design.md</code> for the contract.</li>
+      <li><code>prefers-reduced-motion</code> disables every animation (the prototype demonstrates this with your OS setting).</li>
+      <li>Offline is grey <em>and</em> still — colour is never the only signal; each card is labelled in text.</li>
+    </ul>
+  </main>
+</div>
+</body>
+</html>

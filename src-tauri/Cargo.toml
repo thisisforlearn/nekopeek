@@ -1,0 +1,32 @@
+[package]
+name = "nekopeek"
+version = "0.1.0"
+description = "A tiny always-on-top cat that watches your OpenCode agents."
+authors = ["Vaibhav"]
+license = "GPL-3.0-only"
+edition = "2021"
+
+[lib]
+name = "nekopeek_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "process"] }
+futures-util = "0.3"
+base64 = "0.22"
+
+[profile.release]
+opt-level = 2
+# No LTO / single codegen unit: rustc OOM'd at link time on this
+# machine (verified twice). The size/speed win is negligible for a
+# small WebView widget; reliability of the build matters more.
+codegen-units = 16
+strip = true

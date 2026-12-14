@@ -1,0 +1,294 @@
+/* Panel (Forest Ink): header, progress, session list, rows, empty state.
+   Tokens (--panel, --edge*, --sage, --paper*, radii, shadow) come from
+   tokens.css; the ghost button base and scrollbar also live there. */
+
+#panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-inset-light);
+  backdrop-filter: blur(8px);
+  padding: 10px 12px 12px;
+  overflow: hidden;
+  color: var(--paper);
+}
+
+/* ---------- header ---------- */
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  flex: none;
+  cursor: grab;
+  -webkit-app-region: drag;
+}
+
+.panel-head button {
+  -webkit-app-region: no-drag;
+}
+
+.cat-host.small {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+}
+
+.panel-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.panel-status {
+  font-size: clamp(12px,0.75rem,12px);
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--paper-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Icon buttons: 32px ghost square (tokens base), 16px glyph. */
+#refresh-btn,
+#collapse-btn {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--edge-subtle);
+  background: transparent;
+  color: var(--paper);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+#refresh-btn:hover,
+#collapse-btn:hover {
+  background: var(--forest-raised);
+  border-color: var(--edge-strong);
+}
+
+/* ---------- progress (always-reserved slot: visibility, never display) ---------- */
+
+.progress {
+  height: 3px;
+  flex: none;
+  margin: 6px 0 5px;
+  border-radius: 99px;
+  background: rgba(242,235,217,.12);
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.progress.working {
+  visibility: visible;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  width: 38%;
+  border-radius: 99px;
+  background: var(--sage);
+  animation: slide 1.1s ease-in-out infinite;
+}
+
+@keyframes slide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(280%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress span {
+    animation: none !important;
+    width: 100%;
+  }
+}
+
+/* ---------- session list and rows ---------- */
+
+.session-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
+  margin: 0;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.session-item {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: 9px 12px;
+  min-height: 59px;
+  border-radius: var(--radius-row);
+  border: 1px solid var(--edge-subtle);
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.session-item:hover {
+  background: var(--forest-raised);
+  border-color: var(--edge-strong);
+}
+
+.session-item:active {
+  background: var(--forest-raised-2);
+  border-color: var(--edge-strong);
+}
+
+/* Selected after plain hover/active so the selected fill wins. */
+.session-item[aria-current="true"] {
+  background: var(--surface-selected);
+  border-color: var(--edge-sage);
+  box-shadow: inset 3px 0 0 var(--sage);
+}
+
+.session-item[aria-current="true"]:hover {
+  background: var(--surface-selected);
+  border-color: var(--edge-sage);
+}
+
+.session-item[aria-current="true"]:active {
+  background: var(--surface-selected);
+  border-color: var(--edge-sage);
+}
+
+.session-item:focus-visible {
+  background: var(--forest-raised);
+  border-color: var(--edge-strong);
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+/* Focused + selected keeps the selected fill and left bar. */
+.session-item[aria-current="true"]:focus-visible {
+  background: var(--surface-selected);
+  border-color: var(--edge-sage);
+  box-shadow: inset 3px 0 0 var(--sage);
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session-item:active {
+    transform: translateY(1px);
+  }
+}
+
+.session-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 19px;
+  color: var(--paper);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.session-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  height: 17px;
+  line-height: 17px;
+  color: var(--paper-dim);
+}
+
+/* Left group: dot + "agent / model, directory" (the outer span). */
+.session-meta > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(12px,.75rem,12px);
+  font-weight: 400;
+  color: var(--paper-dim);
+}
+
+.session-meta-left-text {
+  font-size: clamp(12px,.75rem,12px);
+  font-weight: 400;
+  color: var(--paper-dim);
+}
+
+/* Running state is never the dot alone: elapsed column + aria carry it. */
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--dot-idle);
+  margin-right: 7px;
+}
+
+.dot.running {
+  background: var(--sage);
+  box-shadow: 0 0 0 3px rgba(183,217,154,.18);
+}
+
+.session-meta .elapsed {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 17px;
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-dim);
+  flex: none;
+}
+
+/* Running (data-since present): elapsed in paper, 600. Idle shows tokens. */
+.session-meta .elapsed[data-since] {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+/* ---------- empty state ---------- */
+
+.empty-state {
+  margin: 0;
+  padding-top: 24px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--paper-dim);
+}
+
+.empty-state:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}

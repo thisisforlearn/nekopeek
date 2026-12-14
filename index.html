@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>nekopeek</title>
+  </head>
+  <body>
+    <div id="app" data-expanded="false">
+      <!-- Always in the accessibility tree (never inside a hidden subtree) -->
+      <div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Pill (collapsed) -->
+      <section id="pill" aria-label="nekopeek status">
+        <div id="cat-pill" class="cat-host" data-state="idle"></div>
+        <div id="pill-button" class="pill-text" role="button" tabindex="0" aria-label="nekopeek. Activate to expand the session list." aria-expanded="false" aria-controls="panel">
+          <div id="pill-count" class="pill-count">…</div>
+          <div id="pill-timer" class="pill-timer" aria-hidden="true"></div>
+        </div>
+        <div id="pill-badge" class="pill-badge" aria-hidden="true" hidden></div>
+        <button id="expand-btn" type="button" tabindex="-1" aria-hidden="true" aria-label="Expand session list" aria-expanded="false">‹</button>
+      </section>
+
+      <!-- Expanded panel -->
+      <section id="panel" aria-label="OpenCode sessions" hidden>
+        <header class="panel-head" data-tauri-drag-region>
+          <div id="cat-panel" class="cat-host small" data-state="idle"></div>
+          <div class="panel-title">
+            <div class="panel-name">nekopeek</div>
+            <div id="panel-status" class="panel-status">connecting…</div>
+          </div>
+          <button id="refresh-btn" type="button" title="Refresh now" aria-label="Refresh now">↻</button>
+          <button id="collapse-btn" type="button" aria-label="Collapse to cat" aria-expanded="true">›</button>
+        </header>
+
+        <div id="progress" class="progress" role="progressbar" aria-label="Refreshing"><span></span></div>
+
+        <ol id="session-list" class="session-list" aria-label="Sessions. Use Tab, arrow keys, Home and End."></ol>
+        <p id="empty-state" class="empty-state" tabindex="-1" hidden>No sessions yet. The cat is napping.</p>
+
+        <form id="composer" class="composer">
+          <label class="sr-only" for="message-input">Message to selected session</label>
+          <textarea id="message-input" rows="2" maxlength="8000" placeholder="Message the selected session" disabled></textarea>
+          <p class="composer-hint">Enter sends. Shift+Enter adds a line. Esc collapses.</p>
+          <div class="composer-row">
+            <span id="composer-target" class="composer-target">Select a session</span>
+            <button id="interrupt-btn" type="button" class="ghost" disabled>■ Stop</button>
+            <button id="send-btn" type="submit" disabled>Send</button>
+          </div>
+        </form>
+
+        <footer class="controls" aria-label="Display controls">
+          <label>Size
+            <input id="size-range" type="range" min="70" max="160" value="100" aria-label="Widget size percent" />
+          </label>
+          <label>Opacity
+            <input id="opacity-range" type="range" min="78" max="100" value="100" aria-label="Widget opacity percent" />
+          </label>
+          <label class="check"><input id="ontop-check" type="checkbox" checked /> On top</label>
+          <label class="check"><input id="clickthrough-check" type="checkbox" /> Click-through</label>
+          <label class="check"><input id="quiet-check" type="checkbox" /> Cat only</label>
+          <div class="snap-row" role="radiogroup" aria-label="Snap to screen corner">
+            <button type="button" role="radio" tabindex="-1" aria-checked="false" data-snap="top-left" title="Snap top-left" aria-label="Snap to top left">↖</button>
+            <button type="button" role="radio" tabindex="-1" aria-checked="false" data-snap="top-center" title="Snap top-center" aria-label="Snap to top center">↑</button>
+            <button type="button" role="radio" tabindex="0" aria-checked="true" data-snap="top-right" title="Snap top-right" aria-label="Snap to top right">↗</button>
+            <button type="button" role="radio" tabindex="-1" aria-checked="false" data-snap="bottom-left" title="Snap bottom-left" aria-label="Snap to bottom left">↙</button>
+            <button type="button" role="radio" tabindex="-1" aria-checked="false" data-snap="bottom-right" title="Snap bottom-right" aria-label="Snap to bottom right">↘</button>
+          </div>
+          <p class="hint">Drag the header to move. Esc collapses. Data stays on this machine, in your local OpenCode service.</p>
+        </footer>
+      </section>
+
+      <div id="toast" class="toast" role="status" hidden></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
